@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output and caches
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local environment files and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Local database/runtime and Codex workspace state
+.runtime/
+.codex/
+.agents/
+
+# User-uploaded runtime content
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.pfx
+*.p12

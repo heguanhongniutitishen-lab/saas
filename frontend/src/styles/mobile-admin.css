@@ -1,0 +1,14 @@
+.nav-mask{display:none}
+@media(max-width:900px){
+  .nav-mask{display:block;position:fixed;inset:0;background:rgba(13,28,52,.42);z-index:5;backdrop-filter:blur(2px)}
+  .shell aside.mobile-open{transform:translateX(0);width:248px;box-shadow:12px 0 35px rgba(20,43,78,.22)}
+  .shell aside.mobile-open .el-menu{width:100%}
+  .shell header{padding:0 14px}
+  .header-org{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-chip{font-size:0}
+}
+@media(max-width:520px){
+  .panel{padding:14px;overflow-x:auto}
+  .el-dialog{--el-dialog-width:94vw!important}
+  .page-head h1{font-size:21px}
+}

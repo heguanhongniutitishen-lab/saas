@@ -1,0 +1,798 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgStatus {
+  ACTIVE
+  DISABLED
+}
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+enum RoleCode {
+  PLATFORM_ADMIN
+  ORG_ADMIN
+  CAMPUS_ADMIN
+  COUNSELOR
+  TEACHER
+  STAFF
+  PARENT
+  STUDENT
+}
+enum LeadStatus {
+  NEW
+  CONTACTED
+  TRIAL_BOOKED
+  TRIAL_COMPLETED
+  WON
+  LOST
+}
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  DISABLED
+}
+enum QuestionType {
+  SINGLE_CHOICE
+  TRUE_FALSE
+}
+enum QuestionCategory {
+  LETTERS
+  PHONICS
+  VOCABULARY
+  READING
+}
+enum EducationStage {
+  PRIMARY
+  JUNIOR
+  SENIOR
+}
+enum Gender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+enum TrialStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+enum AssessmentStage {
+  PRIMARY_LOWER
+  PRIMARY_UPPER
+  JUNIOR
+  SENIOR
+}
+enum AssessmentType {
+  QUICK
+  DEEP
+}
+enum AssessmentActivityStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+enum AssessmentSessionStatus {
+  PROFILE_PENDING
+  IN_PROGRESS
+  SUBMITTED
+  SCORED
+  REPORT_READY
+  CANCELLED
+}
+enum AssessmentQuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  IMAGE_CHOICE
+  AUDIO_CHOICE
+  ORDERING
+  FILL_BLANK
+  READING_GROUP
+  QUESTIONNAIRE
+  MANUAL_RATING
+  AUDIO_UPLOAD
+}
+enum AssessmentQuestionSource {
+  PLATFORM_PUBLIC
+  ORG_PRIVATE
+}
+enum ReviewStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum ReportVisibility {
+  DIRECT
+  AFTER_BOOKING
+  INTERNAL
+}
+enum LearningPlanStatus {
+  AUTO_GENERATED
+  PENDING_TEACHER
+  PENDING_REVIEW
+  PUBLISHED
+  ACCEPTED
+  CONVERTED
+  VOID
+}
+
+model Organization {
+  id Int @id @default(autoincrement()) @map("id")
+  name String
+  logo String? @db.VarChar(500)
+  phone String? @db.VarChar(30)
+  address String? @db.VarChar(500)
+  introduction String? @db.Text
+  campusImages Json? @map("campus_images")
+  status OrgStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  users User[]
+  @@map("organizations")
+}
+model Role {
+  id Int @id @default(autoincrement())
+  code RoleCode @unique
+  name String
+  users User[]
+  @@map("roles")
+}
+model User {
+  id Int @id @default(autoincrement())
+  organizationId Int? @map("organization_id")
+  roleId Int @map("role_id")
+  name String
+  phone String @db.VarChar(30)
+  passwordHash String @map("password_hash")
+  position String?
+  status UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  organization Organization? @relation(fields:[organizationId],references:[id])
+  role Role @relation(fields:[roleId],references:[id])
+  teacher Teacher?
+  @@unique([organizationId,phone])
+  @@map("users")
+}
+model Parent {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  phone String @db.VarChar(30)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  leads Lead[]
+  students Student[]
+  @@unique([organizationId,phone])
+  @@index([organizationId])
+  @@map("parents")
+}
+model Teacher {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  userId Int @unique @map("user_id")
+  title String?
+  introduction String? @db.Text
+  user User @relation(fields:[userId],references:[id])
+  @@index([organizationId])
+  @@map("teachers")
+}
+model Course {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  ageMin Int? @map("age_min")
+  ageMax Int? @map("age_max")
+  introduction String? @db.Text
+  totalLessons Int @default(0) @map("total_lessons")
+  price Decimal @default(0) @db.Decimal(10,2)
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([organizationId])
+  @@map("courses")
+}
+model Activity {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  title String
+  cover String? @db.VarChar(500)
+  introduction String? @db.Text
+  advantages String? @db.Text
+  teacherIntro String? @map("teacher_intro") @db.Text
+  campusInfo String? @map("campus_info") @db.Text
+  contactPhone String? @map("contact_phone")
+  publicSlug String @unique @map("public_slug")
+  status PublishStatus @default(DRAFT)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  leads Lead[]
+  @@index([organizationId])
+  @@map("activities")
+}
+model Lead {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  parentId Int @map("parent_id")
+  activityId Int? @map("activity_id")
+  childName String @map("child_name")
+  childAge Int? @map("child_age")
+  englishLevel String? @map("english_level")
+  status LeadStatus @default(NEW)
+  nextFollowAt DateTime? @map("next_follow_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  parent Parent @relation(fields:[parentId],references:[id])
+  activity Activity? @relation(fields:[activityId],references:[id])
+  followRecords LeadFollowRecord[]
+  @@index([organizationId,status])
+  @@map("leads")
+}
+model LeadFollowRecord {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  leadId Int @map("lead_id")
+  userId Int @map("user_id")
+  content String @db.Text
+  followedAt DateTime @default(now()) @map("followed_at")
+  nextFollowAt DateTime? @map("next_follow_at")
+  lead Lead @relation(fields:[leadId],references:[id],onDelete:Cascade)
+  @@index([organizationId,leadId])
+  @@map("lead_follow_records")
+}
+model TrialAppointment {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  leadId Int @map("lead_id")
+  courseId Int? @map("course_id")
+  teacherId Int? @map("teacher_id")
+  scheduledAt DateTime @map("scheduled_at")
+  status TrialStatus @default(PENDING)
+  remark String? @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([organizationId,scheduledAt])
+  @@map("trial_appointments")
+}
+model Question {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  category QuestionCategory
+  educationStage EducationStage @default(PRIMARY) @map("education_stage")
+  type QuestionType
+  stem String @db.Text
+  optionsJson Json? @map("options_json")
+  correctAnswer String @map("correct_answer") @db.Text
+  score Int @default(5)
+  explanation String? @db.Text
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([organizationId,category])
+  @@map("questions")
+}
+model Test {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  title String
+  educationStage EducationStage @default(PRIMARY) @map("education_stage")
+  description String? @db.Text
+  durationMinutes Int @default(20) @map("duration_minutes")
+  totalScore Int @default(100) @map("total_score")
+  status PublishStatus @default(DRAFT)
+  publicSlug String @unique @map("public_slug")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([organizationId])
+  @@map("tests")
+}
+model TestQuestion {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  testId Int @map("test_id")
+  questionId Int @map("question_id")
+  sortOrder Int @default(0) @map("sort_order")
+  @@unique([organizationId,testId,questionId])
+  @@map("test_questions")
+}
+model TestResult {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  testId Int @map("test_id")
+  studentId Int? @map("student_id")
+  leadId Int? @map("lead_id")
+  studentName String @map("student_name")
+  educationStage EducationStage @default(PRIMARY) @map("education_stage")
+  answersJson Json @map("answers_json")
+  score Int
+  maxScore Int @default(100) @map("max_score")
+  percentage Int @default(0)
+  level String
+  recommendedCourse String? @map("recommended_course")
+  reportJson Json? @map("report_json")
+  submittedAt DateTime @default(now()) @map("submitted_at")
+  @@index([organizationId,testId])
+  @@map("test_results")
+}
+model Student {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  parentId Int? @map("parent_id")
+  name String
+  gender Gender @default(UNKNOWN)
+  age Int?
+  parentPhone String @map("parent_phone")
+  enrolledAt DateTime? @map("enrolled_at")
+  status UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at")
+  parent Parent? @relation(fields:[parentId],references:[id])
+  @@index([organizationId,name])
+  @@map("students")
+}
+model StudentCourse {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  studentId Int @map("student_id")
+  courseId Int @map("course_id")
+  joinedAt DateTime @default(now()) @map("joined_at")
+  status UserStatus @default(ACTIVE)
+  @@unique([organizationId,studentId,courseId])
+  @@map("student_courses")
+}
+model LearningReport {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  studentId Int @map("student_id")
+  teacherId Int @map("teacher_id")
+  courseId Int? @map("course_id")
+  learningContent String @map("learning_content") @db.Text
+  classroomPerformance String @map("classroom_performance") @db.Text
+  homeworkCompletion String @map("homework_completion") @db.Text
+  teacherAdvice String @map("teacher_advice") @db.Text
+  shareToken String? @unique @map("share_token")
+  publishedAt DateTime? @map("published_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([organizationId,studentId])
+  @@map("learning_reports")
+}
+model OperationLog {
+  id BigInt @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  userId Int? @map("user_id")
+  module String
+  action String
+  targetId String? @map("target_id")
+  detailJson Json? @map("detail_json")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([organizationId,createdAt])
+  @@map("operation_logs")
+}
+
+model Campus {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  address String? @db.VarChar(500)
+  phone String? @db.VarChar(30)
+  status UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,status])
+  @@map("campuses")
+}
+
+model OrganizationAssessmentConfig {
+  id Int @id @default(autoincrement())
+  organizationId Int @unique @map("organization_id")
+  enabledModulesJson Json @map("enabled_modules_json")
+  defaultLessonUnit Int @default(2) @map("default_lesson_unit")
+  defaultTotalLessons Int @default(48) @map("default_total_lessons")
+  moduleWeightsJson Json @map("module_weights_json")
+  moduleLimitsJson Json @map("module_limits_json")
+  reportShareExpireDays Int @default(30) @map("report_share_expire_days")
+  assessmentEnabled Boolean @default(true) @map("assessment_enabled")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("organization_assessment_configs")
+}
+
+model AssessmentActivity {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  campusId Int? @map("campus_id")
+  templateId Int @map("assessment_template_id")
+  ownerUserId Int? @map("owner_user_id")
+  title String
+  subtitle String?
+  coverUrl String? @map("cover_url") @db.VarChar(500)
+  description String? @db.Text
+  activityCode String @unique @map("activity_code")
+  stagesJson Json @map("stages_json")
+  gradesJson Json? @map("grades_json")
+  startAt DateTime? @map("start_at")
+  endAt DateTime? @map("end_at")
+  status AssessmentActivityStatus @default(DRAFT)
+  requirePhone Boolean @default(true) @map("require_phone")
+  requireSmsVerification Boolean @default(false) @map("require_sms_verification")
+  allowRepeat Boolean @default(false) @map("allow_repeat")
+  repeatIntervalDays Int @default(30) @map("repeat_interval_days")
+  autoCreateLead Boolean @default(true) @map("auto_create_lead")
+  defaultLeadOwnerId Int? @map("default_lead_owner_id")
+  reportVisibility ReportVisibility @default(DIRECT) @map("report_visibility")
+  shareTitle String? @map("share_title")
+  shareDescription String? @map("share_description")
+  shareImageUrl String? @map("share_image_url") @db.VarChar(500)
+  createdBy Int @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,status])
+  @@index([organizationId,campusId])
+  @@map("assessment_activities")
+}
+
+model AssessmentDimension {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  code String
+  name String
+  description String? @db.Text
+  sortOrder Int @default(0) @map("sort_order")
+  countsTowardScore Boolean @default(true) @map("counts_toward_score")
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@unique([organizationId,code])
+  @@map("assessment_dimensions")
+}
+
+model AssessmentKnowledgePoint {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  dimensionId Int @map("dimension_id")
+  stage AssessmentStage
+  code String
+  name String
+  parentId Int? @map("parent_id")
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@unique([organizationId,code])
+  @@index([organizationId,dimensionId,stage])
+  @@map("assessment_knowledge_points")
+}
+
+model AssessmentQuestion {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  source AssessmentQuestionSource @default(ORG_PRIVATE)
+  stage AssessmentStage
+  gradeMin Int? @map("grade_min")
+  gradeMax Int? @map("grade_max")
+  dimensionId Int @map("dimension_id")
+  knowledgePointId Int? @map("knowledge_point_id")
+  type AssessmentQuestionType
+  difficulty Int @default(3)
+  stem String @db.Text
+  imageUrl String? @map("image_url") @db.VarChar(500)
+  audioUrl String? @map("audio_url") @db.VarChar(500)
+  readingMaterial String? @map("reading_material") @db.Text
+  correctAnswerJson Json? @map("correct_answer_json")
+  explanation String? @db.Text
+  score Int @default(5)
+  suggestedSeconds Int @default(45) @map("suggested_seconds")
+  countsTowardScore Boolean @default(true) @map("counts_toward_score")
+  status PublishStatus @default(DRAFT)
+  createdBy Int? @map("created_by")
+  reviewStatus ReviewStatus @default(DRAFT) @map("review_status")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,stage,dimensionId,difficulty])
+  @@map("assessment_questions")
+}
+
+model AssessmentQuestionOption {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  questionId Int @map("question_id")
+  optionKey String @map("option_key")
+  content String @db.Text
+  imageUrl String? @map("image_url") @db.VarChar(500)
+  sortOrder Int @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,questionId,optionKey])
+  @@map("assessment_question_options")
+}
+
+model AssessmentTemplate {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  source AssessmentQuestionSource @default(ORG_PRIVATE)
+  name String
+  type AssessmentType @default(QUICK)
+  stage AssessmentStage
+  gradeMin Int? @map("grade_min")
+  gradeMax Int? @map("grade_max")
+  estimatedMinutes Int @default(15) @map("estimated_minutes")
+  totalQuestions Int @default(20) @map("total_questions")
+  totalScore Int @default(100) @map("total_score")
+  randomQuestions Boolean @default(false) @map("random_questions")
+  fixedOrder Boolean @default(true) @map("fixed_order")
+  randomOptions Boolean @default(false) @map("random_options")
+  allowPrevious Boolean @default(true) @map("allow_previous")
+  allowSkip Boolean @default(false) @map("allow_skip")
+  showProgress Boolean @default(true) @map("show_progress")
+  showRemainingTime Boolean @default(false) @map("show_remaining_time")
+  showInstantResult Boolean @default(false) @map("show_instant_result")
+  showExplanation Boolean @default(false) @map("show_explanation")
+  allowRepeat Boolean @default(false) @map("allow_repeat")
+  dimensionConfigJson Json @map("dimension_config_json")
+  difficultyConfigJson Json? @map("difficulty_config_json")
+  reportRuleId Int? @map("report_rule_id")
+  scoringRuleId Int? @map("scoring_rule_id")
+  learningPlanTemplateId Int? @map("learning_plan_template_id")
+  version String @default("1.0")
+  status PublishStatus @default(DRAFT)
+  createdBy Int? @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,stage,status])
+  @@map("assessment_templates")
+}
+
+model AssessmentTemplateQuestion {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  templateId Int @map("template_id")
+  questionId Int @map("question_id")
+  sortOrder Int @default(0) @map("sort_order")
+  scoreOverride Int? @map("score_override")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,templateId,questionId])
+  @@map("assessment_template_questions")
+}
+
+model AssessmentSession {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  activityId Int? @map("activity_id")
+  templateId Int @map("template_id")
+  studentId Int? @map("student_id")
+  leadId Int? @map("lead_id")
+  sessionCode String @unique @map("session_code")
+  studentProfileJson Json @map("student_profile_json")
+  parentProfileJson Json @map("parent_profile_json")
+  channelCode String? @map("channel_code")
+  status AssessmentSessionStatus @default(PROFILE_PENDING)
+  startedAt DateTime? @map("started_at")
+  submittedAt DateTime? @map("submitted_at")
+  durationSeconds Int @default(0) @map("duration_seconds")
+  rawScore Int @default(0) @map("raw_score")
+  standardizedScore Int @default(0) @map("standardized_score")
+  abilityLevel String? @map("ability_level")
+  scoringRuleVersion String @default("1.0") @map("scoring_rule_version")
+  templateVersion String @default("1.0") @map("template_version")
+  lastQuestionId Int? @map("last_question_id")
+  submittedFingerprint String? @map("submitted_fingerprint")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([organizationId,status,createdAt])
+  @@index([organizationId,leadId])
+  @@map("assessment_sessions")
+}
+
+model AssessmentAnswer {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  sessionId Int @map("session_id")
+  questionId Int @map("question_id")
+  answerJson Json @map("answer_json")
+  isCorrect Boolean? @map("is_correct")
+  score Decimal @default(0) @db.Decimal(8,2)
+  durationSeconds Int @default(0) @map("duration_seconds")
+  answeredAt DateTime @default(now()) @map("answered_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,sessionId,questionId])
+  @@map("assessment_answers")
+}
+
+model AssessmentDimensionScore {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  sessionId Int @map("session_id")
+  dimensionId Int @map("dimension_id")
+  rawScore Decimal @default(0) @map("raw_score") @db.Decimal(8,2)
+  maxScore Decimal @default(0) @map("max_score") @db.Decimal(8,2)
+  scoreRate Int @default(0) @map("score_rate")
+  levelCode String? @map("level_code")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,sessionId,dimensionId])
+  @@map("assessment_dimension_scores")
+}
+
+model AssessmentReport {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  sessionId Int @unique @map("session_id")
+  shareCode String @unique @map("share_code")
+  shareExpiresAt DateTime? @map("share_expires_at")
+  parentReportJson Json @map("parent_report_json")
+  teacherReportJson Json @map("teacher_report_json")
+  manualComment String? @map("manual_comment") @db.Text
+  teachingFocus String? @map("teaching_focus") @db.Text
+  viewedAt DateTime? @map("viewed_at")
+  publishedAt DateTime? @map("published_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,createdAt])
+  @@map("assessment_reports")
+}
+
+model LearningPlanTemplate {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  stage AssessmentStage
+  gradeMin Int? @map("grade_min")
+  gradeMax Int? @map("grade_max")
+  levelCodesJson Json @map("level_codes_json")
+  suggestedWeeks Int @default(24) @map("suggested_weeks")
+  defaultTotalLessons Int @default(48) @map("default_total_lessons")
+  weeklyLessons Int @default(2) @map("weekly_lessons")
+  dailyPracticeMinutes Int @default(20) @map("daily_practice_minutes")
+  lessonUnit Int @default(2) @map("lesson_unit")
+  stageConfigJson Json @map("stage_config_json")
+  defaultGoalsJson Json @map("default_goals_json")
+  parentNote String? @map("parent_note") @db.Text
+  isDefault Boolean @default(false) @map("is_default")
+  status PublishStatus @default(DRAFT)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,stage,status])
+  @@map("learning_plan_templates")
+}
+
+model LearningPlanTemplateModule {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  templateId Int @map("template_id")
+  moduleCode String @map("module_code")
+  moduleName String @map("module_name")
+  dimensionCodesJson Json @map("dimension_codes_json")
+  baseWeight Int @default(0) @map("base_weight")
+  minLessons Int @default(0) @map("min_lessons")
+  maxPercent Int @default(100) @map("max_percent")
+  enabled Boolean @default(true)
+  sortOrder Int @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,templateId,moduleCode])
+  @@map("learning_plan_template_modules")
+}
+
+model StudentLearningPlan {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  sessionId Int @map("session_id")
+  studentId Int? @map("student_id")
+  leadId Int? @map("lead_id")
+  templateId Int? @map("template_id")
+  name String
+  currentLevel String @map("current_level")
+  suggestedWeeks Int @map("suggested_weeks")
+  totalLessons Int @map("total_lessons")
+  weeklyLessons Int @map("weekly_lessons")
+  dailyPracticeMinutes Int @map("daily_practice_minutes")
+  weaknessesJson Json @map("weaknesses_json")
+  teachingAdviceJson Json @map("teaching_advice_json")
+  suggestedRetestAt DateTime? @map("suggested_retest_at")
+  teacherComment String? @map("teacher_comment") @db.Text
+  startAt DateTime? @map("start_at")
+  endAt DateTime? @map("end_at")
+  status LearningPlanStatus @default(AUTO_GENERATED)
+  publishedAt DateTime? @map("published_at")
+  createdBy Int? @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,status,createdAt])
+  @@map("student_learning_plans")
+}
+
+model StudentLearningPlanModule {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  planId Int @map("plan_id")
+  moduleCode String @map("module_code")
+  moduleName String @map("module_name")
+  lessons Int @default(0)
+  percent Int @default(0)
+  locked Boolean @default(false)
+  enabled Boolean @default(true)
+  sourceScoreRate Int? @map("source_score_rate")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([organizationId,planId,moduleCode])
+  @@map("student_learning_plan_modules")
+}
+
+model StudentLearningPlanStage {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  planId Int @map("plan_id")
+  name String
+  percent Int
+  lessons Int
+  goalsJson Json @map("goals_json")
+  sortOrder Int @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([organizationId,planId])
+  @@map("student_learning_plan_stages")
+}
+
+model AssessmentReportRule {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  conditionJson Json @map("condition_json")
+  parentCopy String @map("parent_copy") @db.Text
+  teacherCopy String? @map("teacher_copy") @db.Text
+  priority Int @default(0)
+  version String @default("1.0")
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,status,priority])
+  @@map("assessment_report_rules")
+}
+
+model AssessmentScoringRule {
+  id Int @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  name String
+  stage AssessmentStage
+  levelRulesJson Json @map("level_rules_json")
+  coreLimitsJson Json? @map("core_limits_json")
+  version String @default("1.0")
+  status PublishStatus @default(PUBLISHED)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@index([organizationId,stage,status])
+  @@map("assessment_scoring_rules")
+}
+
+model AssessmentOperationLog {
+  id BigInt @id @default(autoincrement())
+  organizationId Int @map("organization_id")
+  userId Int? @map("user_id")
+  module String
+  action String
+  targetId String? @map("target_id")
+  detailJson Json? @map("detail_json")
+  ipAddress String? @map("ip_address") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([organizationId,createdAt])
+  @@map("assessment_operation_logs")
+}
