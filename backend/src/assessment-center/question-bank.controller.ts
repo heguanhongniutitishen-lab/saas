@@ -27,6 +27,65 @@ export class AssessmentBankController{
   @Roles(...READ_ROLES) @Get('dimensions')
   dimensions(@CurrentUser()u:any){return this.db.assessmentDimension.findMany({where:{organizationId:{in:this.bank.visibleOrganizations(u)},deletedAt:null},orderBy:[{sortOrder:'asc'},{id:'asc'}]})}
 
+  @Roles(...READ_ROLES) @Get('dimensions/manage')
+  async managedDimensions(@CurrentUser()u:any){
+    const organizationId=this.bank.org(u)
+    const rows=await this.db.assessmentDimension.findMany({where:{organizationId:{in:this.bank.visibleOrganizations(u)},deletedAt:null},orderBy:[{organizationId:'asc'},{sortOrder:'asc'},{id:'asc'}]})
+    const ids=rows.map(x=>x.id)
+    const [questions,points,scores]=ids.length?await Promise.all([
+      this.db.assessmentQuestion.groupBy({by:['dimensionId'],where:{dimensionId:{in:ids},deletedAt:null},_count:{_all:true}}),
+      this.db.assessmentKnowledgePoint.groupBy({by:['dimensionId'],where:{dimensionId:{in:ids},deletedAt:null},_count:{_all:true}}),
+      this.db.assessmentDimensionScore.groupBy({by:['dimensionId'],where:{dimensionId:{in:ids}},_count:{_all:true}})
+    ]):[[],[],[]]
+    const count=(items:any[],id:number)=>items.find(x=>x.dimensionId===id)?._count?._all||0
+    return rows.map(row=>({
+      ...row,
+      source:row.organizationId===0?'PLATFORM_PUBLIC':'ORG_PRIVATE',
+      editable:row.organizationId===organizationId,
+      usage:{questions:count(questions,row.id),knowledgePoints:count(points,row.id),results:count(scores,row.id)}
+    }))
+  }
+
+  @Roles('PLATFORM_ADMIN','ORG_ADMIN') @Post('dimensions')
+  async createDimension(@CurrentUser()u:any,@Body()d:any){
+    const organizationId=this.bank.org(u),code=String(d.code||'').trim().toUpperCase(),name=String(d.name||'').trim()
+    if(!/^[A-Z][A-Z0-9_]{1,39}$/.test(code))throw new BadRequestException('维度编码须为2至40位大写字母、数字或下划线，并以字母开头')
+    if(!name)throw new BadRequestException('请填写维度名称')
+    if(await this.db.assessmentDimension.findFirst({where:{organizationId:{in:this.bank.visibleOrganizations(u)},code,deletedAt:null}}))throw new BadRequestException('当前机构可见范围内已存在相同维度编码')
+    const row=await this.db.assessmentDimension.create({data:{organizationId,code,name,description:d.description||null,sortOrder:int(d.sortOrder,0)||0,countsTowardScore:d.countsTowardScore!==false,status:d.status||'PUBLISHED'}})
+    await this.audit.log(organizationId,u.sub,'ASSESSMENT_DIMENSION','CREATE',String(row.id),{code:row.code,name:row.name})
+    return row
+  }
+
+  @Roles('PLATFORM_ADMIN','ORG_ADMIN') @Patch('dimensions/:id')
+  async updateDimension(@CurrentUser()u:any,@Param('id')idValue:string,@Body()d:any){
+    const organizationId=this.bank.org(u)
+    const current=await this.db.assessmentDimension.findFirstOrThrow({where:{id:+idValue,organizationId,deletedAt:null}})
+    const data:any={}
+    for(const key of ['name','description','sortOrder','countsTowardScore','status'])if(d[key]!==undefined)data[key]=d[key]
+    if(data.name!==undefined&&!String(data.name).trim())throw new BadRequestException('维度名称不能为空')
+    if(data.name!==undefined)data.name=String(data.name).trim()
+    if(data.sortOrder!==undefined)data.sortOrder=int(data.sortOrder,0)||0
+    const row=await this.db.assessmentDimension.update({where:{id:current.id},data})
+    await this.audit.log(organizationId,u.sub,'ASSESSMENT_DIMENSION','UPDATE',idValue,data)
+    return row
+  }
+
+  @Roles('PLATFORM_ADMIN','ORG_ADMIN') @Delete('dimensions/:id')
+  async deleteDimension(@CurrentUser()u:any,@Param('id')idValue:string){
+    const organizationId=this.bank.org(u)
+    const current=await this.db.assessmentDimension.findFirstOrThrow({where:{id:+idValue,organizationId,deletedAt:null}})
+    const [questions,points,scores]=await Promise.all([
+      this.db.assessmentQuestion.count({where:{dimensionId:current.id,deletedAt:null}}),
+      this.db.assessmentKnowledgePoint.count({where:{dimensionId:current.id,deletedAt:null}}),
+      this.db.assessmentDimensionScore.count({where:{dimensionId:current.id}})
+    ])
+    if(questions||points||scores)throw new BadRequestException(`该维度已关联 ${questions} 道题、${points} 个知识点和 ${scores} 条测评结果，只能停用，不能删除`)
+    await this.db.assessmentDimension.update({where:{id:current.id},data:{deletedAt:new Date(),status:'DISABLED'}})
+    await this.audit.log(organizationId,u.sub,'ASSESSMENT_DIMENSION','DELETE',idValue)
+    return{success:true}
+  }
+
   @Roles(...READ_ROLES) @Get('knowledge-points')
   knowledgePoints(@CurrentUser()u:any,@Query()q:any){return this.db.assessmentKnowledgePoint.findMany({where:{organizationId:{in:this.bank.visibleOrganizations(u)},deletedAt:null,stage:q.stage||undefined,dimensionId:int(q.dimensionId)},orderBy:[{stage:'asc'},{id:'asc'}]})}
 

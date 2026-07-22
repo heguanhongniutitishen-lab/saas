@@ -9,7 +9,7 @@ import { CurrentUser, Roles, tenantId } from '../common/auth';
  @Roles('PLATFORM_ADMIN') @Post() create(@Body()d:any){return this.db.organization.create({data:d})}
  @Roles('PLATFORM_ADMIN') @Post(':id/admin') async createAdmin(@Param('id')id:string,@Body()d:any){const organizationId=+id;await this.db.organization.findUniqueOrThrow({where:{id:organizationId}});if(await this.db.user.findFirst({where:{phone:d.phone}}))throw new ConflictException('手机号已被使用');const role=await this.db.role.findUniqueOrThrow({where:{code:'ORG_ADMIN'}});return this.db.user.create({data:{organizationId,roleId:role.id,name:d.name,phone:d.phone,position:d.position||'机构管理员',passwordHash:await hash(d.password||'123456',10)},select:{id:true,name:true,phone:true,status:true}})}
  @Get(':id') get(@CurrentUser()u:any,@Param('id')id:string){const target=u.role==='PLATFORM_ADMIN'?+id:tenantId(u);return this.db.organization.findUnique({where:{id:target}})}
- @Patch(':id') update(@CurrentUser()u:any,@Param('id')id:string,@Body()d:any){const target=u.role==='PLATFORM_ADMIN'?+id:tenantId(u);return this.db.organization.update({where:{id:target},data:d})}
+ @Patch(':id') update(@CurrentUser()u:any,@Param('id')id:string,@Body()d:any){const target=u.role==='PLATFORM_ADMIN'?+id:tenantId(u),data:any={};for(const key of ['name','logo','phone','address','introduction','campusImages'])if(d[key]!==undefined)data[key]=d[key];if(u.role==='PLATFORM_ADMIN'&&d.status!==undefined)data.status=d.status;return this.db.organization.update({where:{id:target},data})}
 }
 @Controller('users') class UsersController{
  constructor(private db:PrismaService){}
