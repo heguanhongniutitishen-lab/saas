@@ -9,6 +9,7 @@ import {AssessmentReportPlanController,PublicAssessmentReportController} from '.
 import {AssessmentCrmController} from './assessment-crm.controller'
 import {AssessmentDashboardController} from './assessment-dashboard.controller'
 import {AssessmentExcelController} from './assessment-excel.controller'
+import {LearningPlanRulesService} from './learning-plan-rules.service'
 
 @Controller('assessment-center')
 export class AssessmentCenterController{
@@ -21,5 +22,5 @@ export class AssessmentCenterController{
   @Roles('ORG_ADMIN') @Patch('campuses/:id') async campusUpdate(@CurrentUser()u:any,@Param('id')id:string,@Body()d:any){const org=tenantId(u);const exists=await this.db.campus.findFirstOrThrow({where:{id:+id,organizationId:org,deletedAt:null}});const row=await this.db.campus.update({where:{id:exists.id},data:{name:d.name,address:d.address,phone:d.phone,status:d.status}});await this.tenant.log(org,u.sub,'CAMPUS','UPDATE',id,d);return row}
 }
 
-@Module({controllers:[AssessmentCenterController,AssessmentBankController,AssessmentActivityController,PublicAssessmentSessionController,AssessmentReportPlanController,PublicAssessmentReportController,AssessmentCrmController,AssessmentDashboardController,AssessmentExcelController],providers:[AssessmentTenantService,AssessmentBankService,AssessmentReportPlanService],exports:[AssessmentTenantService,AssessmentBankService,AssessmentReportPlanService]})
+@Module({controllers:[AssessmentCenterController,AssessmentBankController,AssessmentActivityController,PublicAssessmentSessionController,AssessmentReportPlanController,PublicAssessmentReportController,AssessmentCrmController,AssessmentDashboardController,AssessmentExcelController],providers:[AssessmentTenantService,AssessmentBankService,LearningPlanRulesService,AssessmentReportPlanService],exports:[AssessmentTenantService,AssessmentBankService,LearningPlanRulesService,AssessmentReportPlanService]})
 export class AssessmentCenterModule{}

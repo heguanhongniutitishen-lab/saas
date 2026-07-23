@@ -6,7 +6,7 @@ import {AssessmentTenantService} from './assessment-tenant.service'
 import {AssessmentReportPlanService} from './report-plan.service'
 
 const STAFF_ROLES:any[]=['ORG_ADMIN','CAMPUS_ADMIN','TEACHER','COUNSELOR','STAFF']
-const cleanQuestion=(q:any)=>({id:q.id,stage:q.stage,gradeMin:q.gradeMin,gradeMax:q.gradeMax,dimensionId:q.dimensionId,knowledgePointId:q.knowledgePointId,type:q.type,difficulty:q.difficulty,stem:q.stem,imageUrl:q.imageUrl,audioUrl:q.audioUrl,readingMaterial:q.readingMaterial,score:q.score,suggestedSeconds:q.suggestedSeconds,countsTowardScore:q.countsTowardScore})
+const cleanQuestion=(q:any)=>({id:q.id,stage:q.stage,gradeMin:q.gradeMin,gradeMax:q.gradeMax,dimensionId:q.dimensionId,knowledgePointId:q.knowledgePointId,type:q.type,difficulty:q.difficulty,stem:String(q.stem||'').replace(/^\[CENTER-DEMO:[A-Z_]+\]\s*/i,''),imageUrl:q.imageUrl,audioUrl:q.audioUrl,readingMaterial:q.readingMaterial,score:q.score,suggestedSeconds:q.suggestedSeconds,countsTowardScore:q.countsTowardScore})
 const token=(bytes=12)=>randomBytes(bytes).toString('hex')
 const canonical=(value:any):string=>value===null||typeof value!=='object'?JSON.stringify(value):Array.isArray(value)?`[${value.map(canonical).join(',')}]`:`{${Object.keys(value).sort().map(k=>`${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`
 const answerEqual=(a:any,b:any)=>canonical(a)===canonical(b)

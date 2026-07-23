@@ -31,8 +31,8 @@ class BusinessService {
 const coursePayload=(d:any)=>{
   if(!String(d.name||'').trim())throw new BadRequestException('请填写课程名称');
   const numberOrNull=(value:any)=>value===''||value===null||value===undefined?null:Number(value);
-  const payload:any={name:String(d.name).trim(),ageMin:numberOrNull(d.ageMin),ageMax:numberOrNull(d.ageMax),introduction:d.introduction||null,totalLessons:Number(d.totalLessons||0),price:Number(d.price||0),status:d.status||'PUBLISHED'};
-  if([payload.ageMin,payload.ageMax,payload.totalLessons,payload.price].some((x:any)=>x!==null&&!Number.isFinite(x)))throw new BadRequestException('课程数字字段格式不正确');
+  const payload:any={name:String(d.name).trim(),category:d.category||null,gradeRange:d.gradeRange||null,level:d.level||null,ageMin:numberOrNull(d.ageMin),ageMax:numberOrNull(d.ageMax),introduction:d.description??d.introduction??null,totalLessons:Number(d.totalLessons??d.totalHours??0),totalHours:Number(d.totalHours??d.totalLessons??0),validDays:Number(d.validDays||365),price:Number(d.price||0),status:d.status||'PUBLISHED'};
+  if([payload.ageMin,payload.ageMax,payload.totalLessons,payload.totalHours,payload.validDays,payload.price].some((x:any)=>x!==null&&!Number.isFinite(x)))throw new BadRequestException('课程数字字段格式不正确');
   if(payload.ageMin!==null&&payload.ageMax!==null&&payload.ageMin>payload.ageMax)throw new BadRequestException('最小年龄不能大于最大年龄');
   return payload;
 }
