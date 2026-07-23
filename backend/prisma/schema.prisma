@@ -835,6 +835,7 @@ model StudentAttendanceRecord {
     scheduleId Int? @map("schedule_id")
     classId Int? @map("class_id")
     courseAccountId Int? @map("course_account_id")
+    teacherId Int? @map("teacher_id")
     attendanceDate DateTime @map("attendance_date")
     status String
     checkInMethod String @default("MANUAL") @map("check_in_method")
@@ -845,6 +846,7 @@ model StudentAttendanceRecord {
     createdAt DateTime @default(now()) @map("created_at")
     updatedAt DateTime @updatedAt @map("updated_at")
     @@index([organizationId,studentId,attendanceDate])
+    @@index([organizationId,teacherId,attendanceDate])
     @@unique([organizationId,scheduleId,studentId])
     @@map("student_attendance_records")
 }
@@ -998,6 +1000,7 @@ model CourseHourTransaction {
     organizationId Int @map("organization_id")
     accountId Int @map("account_id")
     studentId Int @map("student_id")
+    courseId Int? @map("course_id")
     scheduleId Int? @map("schedule_id")
     type String
     hours Decimal @db.Decimal(8,2)
@@ -1008,6 +1011,7 @@ model CourseHourTransaction {
     createdAt DateTime @default(now()) @map("created_at")
     @@index([organizationId,accountId,createdAt])
     @@index([organizationId,studentId,createdAt])
+    @@index([organizationId,courseId,createdAt])
     @@map("course_hour_transactions")
 }
 
