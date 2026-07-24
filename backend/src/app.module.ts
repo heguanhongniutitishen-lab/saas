@@ -11,5 +11,10 @@ import { WorkflowModule } from './workflow/workflow.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { AssessmentCenterModule } from './assessment-center/assessment-center.module';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
-@Module({imports:[ConfigModule.forRoot({isGlobal:true}),PrismaModule,AuthModule,UploadsModule,AssessmentCenterModule,WorkflowModule,BusinessModule,AdminModule],providers:[{provide:APP_GUARD,useClass:JwtAuthGuard},{provide:APP_GUARD,useClass:RolesGuard},{provide:APP_FILTER,useClass:PrismaExceptionFilter}]})
+import { LearningPlansModule } from './learning-plans/learning-plans.module';
+import { TeachingGrowthModule } from './teaching-growth/teaching-growth.module';
+import { ExternalLearningModule } from './external-learning/external-learning.module';
+import { GrowthReportCenterModule } from './growth-report-center/growth-report-center.module';
+import { TeachingManagementModule } from './teaching-management/teaching-management.module';
+@Module({imports:[ConfigModule.forRoot({isGlobal:true}),PrismaModule,AuthModule,UploadsModule,AssessmentCenterModule,LearningPlansModule,TeachingGrowthModule,GrowthReportCenterModule,TeachingManagementModule,ExternalLearningModule,WorkflowModule,BusinessModule,AdminModule],providers:[{provide:APP_GUARD,useClass:JwtAuthGuard},{provide:APP_GUARD,useClass:RolesGuard},{provide:APP_FILTER,useClass:PrismaExceptionFilter}]})
 export class AppModule{}
